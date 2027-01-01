@@ -18,7 +18,7 @@ It is used with the [Packing Box](https://github.com/packing-box/docker-packing-
 
 - A single `.dsff` file holds the data, the description of each feature and the metadata of the dataset.
 - The file is a regular XSLX workbook: it opens in any spreadsheet editor.
-- Conversion from and to [ARFF](https://www.cs.waikato.ac.nz/ml/weka/arff.html) (for [Weka](https://www.cs.waikato.ac.nz/ml/weka)), [CSV](https://www.rfc-editor.org/rfc/rfc4180), [SQLite](https://www.sqlite.org/fileformat.html) databases and [FilelessDataset](https://docker-packing-box.readthedocs.io/en/latest/usage/datasets.html) folders from the Packing Box.
+- Conversion from and to [ARFF](https://waikato.github.io/weka-wiki/formats_and_processing/arff_stable/) (for [Weka](https://www.cs.waikato.ac.nz/ml/weka)), [CSV](https://www.rfc-editor.org/rfc/rfc4180), [SQLite](https://www.sqlite.org/fileformat.html) databases and [FilelessDataset](https://docker-packing-box.readthedocs.io/en/latest/usage/datasets.html) folders from the Packing Box.
 - With [`pyarrow`](https://arrow.apache.org/docs/python/index.html), conversion from and to the [Apache Arrow](https://arrow.apache.org/) formats Feather, ORC and Parquet.
 
 ## Quick start

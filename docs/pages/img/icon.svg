@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="66 29 380 380">
+  <title>DSFF</title>
+  <defs><linearGradient id="s"><stop offset="0" stop-color="#0a1826" stop-opacity=".5"/><stop offset=".2" stop-color="#fff" stop-opacity=".1"/><stop offset=".3" stop-color="#fff" stop-opacity=".4"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#0a1826" stop-opacity="0"/><stop offset="1" stop-color="#0a1826" stop-opacity=".2"/></linearGradient>
+    <linearGradient id="l" x2="1" y2="1"><stop offset="0" stop-color="#8fc1ea"/><stop offset=".55" stop-color="#3776ab"/><stop offset="1" stop-color="#285a86"/></linearGradient></defs>
+  <path d="M96 92A160 46 0 0 1 416 92V346A160 46 0 0 1 96 346Z" fill="#fff" stroke="#fff" stroke-width="22"/>
+  <path fill="#14283c" d="M96 92A160 46 0 0 1 416 92V346A160 46 0 0 1 96 346Z"/>
+  <path fill="#3776ab" d="M105.1 105.6A151 46 0 0 0 144.5 135.0V203.0A151 46 0 0 1 105.1 173.6Z"/>
+  <path fill="#3776ab" d="M150.4 136.9A151 46 0 0 0 236.0 149.6V217.6A151 46 0 0 1 150.4 204.9Z"/>
+  <path fill="#3776ab" d="M244.4 149.9A151 46 0 0 0 336.9 142.8V210.8A151 46 0 0 1 244.4 217.9Z"/>
+  <path fill="#f0b400" d="M343.9 141.4A151 46 0 0 0 406.9 105.6V173.6A151 46 0 0 1 343.9 209.4Z"/>
+  <path fill="#cfe0f0" d="M105.1 185.6A151 46 0 0 0 144.5 215.0V283.0A151 46 0 0 1 105.1 253.6Z"/>
+  <path fill="#cfe0f0" d="M150.4 216.9A151 46 0 0 0 236.0 229.6V297.6A151 46 0 0 1 150.4 284.9Z"/>
+  <path fill="#cfe0f0" d="M244.4 229.9A151 46 0 0 0 336.9 222.8V290.8A151 46 0 0 1 244.4 297.9Z"/>
+  <path fill="#ffd43b" d="M343.9 221.4A151 46 0 0 0 406.9 185.6V253.6A151 46 0 0 1 343.9 289.4Z"/>
+  <path fill="#f4f8fc" d="M105.1 265.6A151 46 0 0 0 144.5 295.0V363.0A151 46 0 0 1 105.1 333.6Z"/>
+  <path fill="#f4f8fc" d="M150.4 296.9A151 46 0 0 0 236.0 309.6V377.6A151 46 0 0 1 150.4 364.9Z"/>
+  <path fill="#f4f8fc" d="M244.4 309.9A151 46 0 0 0 336.9 302.8V370.8A151 46 0 0 1 244.4 377.9Z"/>
+  <path fill="#ffd43b" d="M343.9 301.4A151 46 0 0 0 406.9 265.6V333.6A151 46 0 0 1 343.9 369.4Z"/>
+  <path fill="url(#s)" d="M96 92A160 46 0 0 0 416 92V346A160 46 0 0 1 96 346Z"/>
+  <ellipse cx="256" cy="92" rx="160" ry="46" fill="#14283c"/><ellipse cx="256" cy="90" rx="151" ry="39" fill="url(#l)"/>
+</svg>
