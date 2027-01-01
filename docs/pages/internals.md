@@ -13,7 +13,7 @@ The following document properties of the XSLX format are used:
 - `description`: the metadata of the dataset, serialized as a JSON dictionary;
 - `creator`: the user who saved the file, unless already set.
 
-Booleans, integers and floats are stored as such in the cells, and any other value as a string. When read, a string holding a boolean, an integer or a float (as in files saved by older versions, which stored every value as a string) is converted, so that `"1"` comes back as an integer and `"2.5"` as a float.
+Booleans, integers and floats are stored as such in the cells, and any other value as a string, including one that starts with `=` (it is never a formula). Numbers that XSLX cannot hold (integers over 2^53 and infinity) are stored as strings, and NaN as a missing value. When read, a string holding a boolean, an integer or a float (as in files saved by older versions, which stored every value as a string) is converted, so that `"1"` comes back as an integer and `"2.5"` as a float.
 
 ## Validation
 

@@ -1,9 +1,12 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-scm"]
+requires = ["setuptools>=77.0", "setuptools-scm"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.dynamic]
 version = {attr = "dsff.__info__.__version__"}
+
+[tool.setuptools.package-data]
+dsff = ["VERSION.txt"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -14,7 +17,8 @@ authors = [
   {name="Alexandre D'Hondt", email="alexandre.dhondt@gmail.com"},
 ]
 description = "DataSet File Format (DSFF)"
-license = {file = "LICENSE"}
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 keywords = ["python", "programming", "dataset-file-format", "dsff"]
 requires-python = ">=3.10,<4"
 classifiers = [
@@ -23,7 +27,6 @@ classifiers = [
   "Intended Audience :: Developers",
   "Intended Audience :: Information Technology",
   "Intended Audience :: Other Audience",
-  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Topic :: Software Development :: Libraries :: Python Modules",

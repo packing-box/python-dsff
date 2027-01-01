@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python **3.10 or later**. CI runs on 3.10 to 3.13.
+- Python **3.10 or later**. CI runs on 3.10 to 3.14.
 - [`openpyxl`](https://pypi.org/project/openpyxl/), which pip installs automatically.
 - Optionally, [`pyarrow`](https://arrow.apache.org/docs/python/index.html) for the [Apache Arrow](https://arrow.apache.org/) formats.
 

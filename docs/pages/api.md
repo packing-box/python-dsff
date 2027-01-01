@@ -9,7 +9,7 @@ dsff.DSFF(path=None, mode=None, logger=None)
 ```
 
 `path`
-:   Path to the `.dsff` file. The `.dsff` extension is appended when missing. Use `"<memory>"` (`dsff.formats.INMEMORY`) for a workbook that is never saved.
+:   Path to the `.dsff` file, as a string or a path-like object. The `.dsff` extension is appended when missing. Use `"<memory>"` (`dsff.formats.INMEMORY`) for a workbook that is never saved.
 
 `mode`
 :   One of `r`, `r+`, `w` or `w+` (see [Modes](usage.md#modes)). It defaults to `r` when a path is given and to `w` otherwise.
@@ -62,7 +62,7 @@ Format-specific keyword arguments:
 :   The `openpyxl` worksheets.
 
 `f[name]`, `f[name] = value`
-:   A standard XSLX document property (such as `creator` or `title`) if it exists, otherwise a key of the metadata. Setting a value also stores it in the metadata. `description` always refers to the metadata, as this property holds it.
+:   A standard XSLX document property (such as `creator` or `title`) if it exists, otherwise (or if it is not set) a key of the metadata. Setting a value also stores it in the metadata. `description` always refers to the metadata, as this property holds it.
 
 `len(f)`
 :   Number of rows in the `data` worksheet, headers included.

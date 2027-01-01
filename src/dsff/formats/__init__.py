@@ -4,11 +4,12 @@ import logging
 import types
 from ast import literal_eval
 from datetime import datetime
-from functools import wraps
 from getpass import getuser
 from openpyxl import load_workbook, Workbook
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.exceptions import IllegalCharacterError
+from os.path import abspath
 
 from .__common__ import *
 from .arff import *
@@ -21,6 +22,8 @@ if PYARROW:  # pragma: no cover
 
 _FORMAT_TEXT_ALIAS = {'arff': "ARFF", 'csv': "CSV", 'db': "SQL", 'orc': "ORC"}
 _NO_EXT_FORMAT     = ["dataset"]
+_MAX_COLUMN_WIDTH  = 255    # limit of the XSLX format
+_MAX_EXACT_INT     = 2**53  # XSLX stores numbers as double-precision floats
 
 
 def _open_workbook(path_or_fh):
@@ -124,23 +127,43 @@ def _fix_path(path, ext, existing=False):
 
 
 def _to_cell(value, missing=MISSING_TOKEN):
-    """ Convert a value to what is stored in a cell ; scalars (bool, int, float) are stored natively. """
-    if value is None:
+    """ Convert a value to what is stored in a cell ; scalars (bool, int, float) are stored natively, except those
+         that a cell cannot hold as a number (big integers and infinity), stored as text. """
+    if value is None or isinstance(value, float) and value != value:  # NaN is not equal to itself
         return missing
     if isinstance(value, (bool, int, float)):
-        return value
-    return _eval(str(value))
+        return value if -_MAX_EXACT_INT <= value <= _MAX_EXACT_INT or \
+                        isinstance(value, float) and abs(value) != float("inf") else str(value)
+    v = _eval(str(value))
+    return v if isinstance(v, str) else _to_cell(v, missing)
 
 
 def _eval(value):
     """ Evaluate a string holding a scalar (bool, int or float), otherwise keep it as is. """
-    if not isinstance(value, str):
+    # Python allows underscores in numbers (e.g. 1_0) but this is not a number in a dataset
+    if not isinstance(value, str) or "_" in value:
         return value
     try:
         v = literal_eval(value)
     except Exception:
         return value
-    return v if isinstance(v, (bool, int, float)) else value
+    # a string that overflows (e.g. a hash like 12e3456) is not a number either
+    return v if isinstance(v, (bool, int, float)) and v not in [float("inf"), float("-inf")] else value
+
+
+def _set_cell(ws, row, col, value, header=False):
+    """ Set the value of a cell, given its 0-based coordinates. """
+    cell = ws.cell(row+1, col+1)
+    cell.value = value
+    if cell.data_type == "f":
+        cell.data_type = "s"  # a string starting with '=' is data, not a formula
+    if header:
+        cell.alignment = Alignment(horizontal="center")
+        cell.font = Font(bold=True)
+
+
+def _is_path(value):
+    return isinstance(value, (str, PathLike))
 
 
 class DSFF:
@@ -160,6 +183,11 @@ class DSFF:
             mode = "rw"[path in [None, INMEMORY]]
         if re.match(r"[rw]\+?$", mode) is None:
             raise ValueError("Mode should be one of: r, r+, w, w+")
+        if path not in [None, INMEMORY]:
+            path = expanduser(path)
+            # when reading, the extension can be omitted, as for writing
+            if mode in ["r", "r+"] and not isfile(path) and isfile(f"{path}.dsff"):
+                path = f"{path}.dsff"
         self.__change = False
         self.__logger = logger or logging.getLogger("DSFF")
         self.__name = None
@@ -181,7 +209,7 @@ class DSFF:
             if path is None:
                 raise ValueError("No input path to a .dsff file provided")
             if path != INMEMORY and not isfile(path):
-                raise FileNotFoundError("Input .dsff does not exist")            
+                raise FileNotFoundError("Input .dsff does not exist")
         # if the target path exists and is a file, open it
         if mode in ["r", "r+"] and path != INMEMORY:
             self.__wb = _open_workbook(path)
@@ -208,11 +236,9 @@ class DSFF:
             return self.__wb[name]
         # the common property 'description' is used to store the metadata of the dataset, hence 'description' can be
         #  used as a key in the metadata but not from the common properties
-        try:
-            if name != "description":
-                return getattr(self.__wb.properties, name)
-        except AttributeError:
-            pass
+        if self.__is_property(name):
+            value = getattr(self.__wb.properties, name)
+            return self.metadata.get(name) if value is None else value
         return self.metadata[name]
     
     def __len__(self):
@@ -223,16 +249,21 @@ class DSFF:
             raise ValueError(f"'{name}' is a name reserved for a worksheet")
         self.__check_writable()
         # see the note from __getitem__ related to 'description'
-        if hasattr(self.__wb.properties, name) and name != "description":
-            setattr(self.__wb.properties, name, value)
         d = self.metadata
-        d[name] = value
-        self.__wb.properties.description = json.dumps(d)
+        d[name] = value.isoformat() if isinstance(value, datetime) else value
+        d = json.dumps(d)  # fail before changing anything if the value is not serializable
+        if self.__is_property(name):
+            setattr(self.__wb.properties, name, value)
+        self.__wb.properties.description = d
         self.__change = True
     
     def __check_writable(self):
         if self.mode == "r":
             raise ValueError("DSFF opened in read-only mode")
+    
+    def __is_property(self, name):
+        # only consider the document properties, not the other attributes and methods of openpyxl's object
+        return name != "description" and name in self.__wb.properties.__elements__
     
     def __eval(self, v):
         return _eval(v)
@@ -243,7 +274,10 @@ class DSFF:
         if self.__change:
             props = self.__wb.properties
             if props.creator is None or props.creator == "openpyxl":
-                props.creator = getuser()
+                try:
+                    props.creator = getuser()
+                except (ImportError, KeyError, OSError):
+                    pass  # no name for the current user, e.g. in a container run with an arbitrary UID
             props.title = self.name
             props.description = json.dumps(self.metadata)
             if isfile(self.path) and self.mode.startswith("w"):
@@ -253,15 +287,17 @@ class DSFF:
     
     def _to_table(self):
         if not PYARROW:
-            raise NotImplementedError("This method is available only wheh Pyarrow is installed")
+            raise NotImplementedError("This method is available only when Pyarrow is installed")
         data = self.data
         headers, cols = [str(h) for h in data[0]], []
         for col in (zip(*data[1:]) if len(data) > 1 else [[] for _ in headers]):
             col = [None if c is None or c == MISSING_TOKEN else c for c in col]
             try:
-                cols.append(pyarrow.array(col))
-            except (pyarrow.ArrowInvalid, pyarrow.ArrowTypeError):
-                # mixed types, e.g. strings and numbers ; fall back to strings
+                array = pyarrow.array(col)
+                # a column without any value has the null type, which ORC does not support
+                cols.append(array.cast(pyarrow.string()) if pyarrow.types.is_null(array.type) else array)
+            except (OverflowError, pyarrow.ArrowInvalid, pyarrow.ArrowTypeError):
+                # mixed types (e.g. strings and numbers) or integers over 64 bits ; fall back to strings
                 cols.append(pyarrow.array([None if c is None else str(c) for c in col]))
         meta = {str(k): "" if v is None else str(v) for k, v in self.features.items()}
         meta['__metadata__'] = str(self.metadata).encode()
@@ -279,8 +315,6 @@ class DSFF:
         :param metadata: dictionary of dataset's metadata OR path to metadata.json
         """
         self.__check_writable()
-        # get the cell coordinate from (X,Y) coordinates (e.g. (1,2) => "B1")
-        coord = lambda x, y: ws.cell(x+1, y+1).coordinate
         # private function to auto-adjust column widths
         def autoadjust(ws):
             col_widths = []
@@ -290,67 +324,62 @@ class DSFF:
                 for i, cell in enumerate(row):
                     col_widths[i] = max(col_widths[i], len(str(cell.value)))
             for i, w in enumerate(col_widths):
-                ws.column_dimensions[get_column_letter(i+1)].width = w
+                ws.column_dimensions[get_column_letter(i+1)].width = min(w, _MAX_COLUMN_WIDTH)
         # if the first argument is a folder, assume it is a specific folder structure as follows:
         #   [name]
         #     +-- data.csv            # metadata and labels of the executable
         #     +-- features.json       # dictionary of selected features and their descriptions
         #     +-- metadata.json       # simple statistics about the dataset
-        if data is not None and not isinstance(data, (list, dict)) and isdir(expanduser(data)):
-            self.__path, d = self.__path or basename(data), expanduser(data)
+        if _is_path(data) and isdir(d := expanduser(data)):
+            self.__path = self.__path or basename(abspath(d))
             data, features, metadata = join(d, "data.csv"), join(d, "features.json"), join(d, "metadata.json")
         # handle data first
         if data is not None:
             self.__logger.debug("writing data to DSFF...")
             ws, d = self.__wb['data'], data
             if not isinstance(d, (list, tuple)):
-                if isfile(expanduser(d)) and splitext(d)[1] == ".csv":
-                    with open(expanduser(d), newline='') as f:
-                        d = [r for r in csvmod.reader(f, delimiter=CSV_DELIMITER)]
+                if _is_path(d) and isfile(expanduser(d)) and splitext(d)[1] == ".csv":
+                    d = load_csv(d)['data']
                 else:
                     raise BadInputData("'data' is not a list")
             # clear the worksheet so that no cell of previous data remains
             ws.delete_rows(1, ws.max_row)
             for r, row in enumerate(d):
                 for c, value in enumerate(row):
-                    c = coord(r, c)
-                    ws[c] = _to_cell(value, missing)
-                    if r == 0:
-                        ws[c].alignment = Alignment(horizontal="center")
-                        ws[c].font = Font(bold=True)
+                    try:
+                        _set_cell(ws, r, c, _to_cell(value, missing), r == 0)
+                    except IllegalCharacterError:
+                        raise BadInputData(f"Row {r}, column {c}: control characters cannot be stored in XSLX")
             autoadjust(ws)
             self.__change = True
         # then handle features dictionary
-        if len(features or {}) > 0:
+        if features:
             self.__logger.debug("writing features to DSFF...")
             ws, headers, d = self.__wb['features'], ["name", "description"], features
             if not isinstance(d, dict):
-                if isfile(expanduser(d)) and basename(d) == "features.json":
-                    with open(expanduser(d)) as f:
+                if _is_path(d) and isfile(expanduser(d)) and basename(d) == "features.json":
+                    with open(expanduser(d), encoding="utf-8") as f:
                         d = json.load(f)
                 else:
                     raise BadInputData("'features' is not a dictionary")
             ws.delete_rows(1, ws.max_row)
             try:
                 for c, header in enumerate(headers):
-                    c = coord(0, c)
-                    ws[c] = header
-                    ws[c].alignment = Alignment(horizontal="center")
-                    ws[c].font = Font(bold=True)
+                    _set_cell(ws, 0, c, header, True)
                 for r, pair in enumerate(d.items()):
-                    ws[coord(r+1, 0)] = pair[0]
-                    ws[coord(r+1, 1)] = pair[1]
+                    for c, value in enumerate(pair):
+                        _set_cell(ws, r+1, c, value)
                 autoadjust(ws)
                 self.__change = True
             except Exception as e:
                 raise BadInputData(f"Unexpected error while parsing 'features' ({e})")
         # finally handle metadata dictionary
-        if len(metadata or {}) > 0:
+        if metadata:
             self.__logger.debug("writing metadata to DSFF...")
             d = metadata
             if not isinstance(d, dict):
-                if isfile(expanduser(d)) and basename(d) == "metadata.json":
-                    with open(expanduser(d)) as f:
+                if _is_path(d) and isfile(expanduser(d)) and basename(d) == "metadata.json":
+                    with open(expanduser(d), encoding="utf-8") as f:
                         d = json.load(f)
                 else:
                     raise BadInputData("'metadata' is not a dictionary")
@@ -403,6 +432,7 @@ class DSFF:
     @name.setter
     def name(self, name):
         self.__name = name
+        self.__change = True  # the name is saved as the title
     
     @property
     def path(self):

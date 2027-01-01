@@ -7,10 +7,13 @@ __all__ = ["from_arff", "is_arff", "load_arff", "to_arff"]
 _NAME = r"('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|[^\s'\"%{},]+)"
 _TYPE = r"(?:numeric|real|integer|string|relational|date(?:\s+.+)?|\{.*\})"
 
+_ESCAPES = {'n': "\n", 'r': "\r", 't': "\t"}
+
 
 def _quote(value):
-    """ Quote a string value, escaping backslashes and single quotes. """
-    return "'{}'".format(str(value).replace("\\", "\\\\").replace("'", "\\'"))
+    """ Quote a string value, escaping backslashes, single quotes and line breaks (as a row holds on a single line). """
+    return "'{}'".format(str(value).replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n") \
+                                   .replace("\r", "\\r"))
 
 
 def _split(line):
@@ -20,7 +23,7 @@ def _split(line):
         c = line[i]
         if quote:
             if c == "\\" and i + 1 < len(line):
-                current += line[i+1]
+                current += _ESCAPES.get(line[i+1], line[i+1])
                 i += 1
             elif c == quote:
                 quote = None
@@ -44,14 +47,15 @@ def _split(line):
 
 def _unquote(name):
     if len(name) >= 2 and name[0] == name[-1] and name[0] in "'\"":
-        name = re.sub(r"\\(.)", r"\1", name[1:-1])
+        name = re.sub(r"\\(.)", lambda m: _ESCAPES.get(m.group(1), m.group(1)), name[1:-1])
     return name
 
 
 def _parse(text_or_fh, target=TARGET_NAME, missing=MISSING_TOKEN, **kw):
     d, comments, metadata, title, n_cols = [[]], {}, {}, "", None
     relation = False
-    for n, l in enumerate(t.splitlines() if isinstance(t := text_or_fh, str) else t, 1):
+    # as for a file, only consider \n, \r and \r\n as line breaks (str.splitlines considers others, e.g. \u2028)
+    for n, l in enumerate(StringIO(t, newline=None) if isinstance(t := text_or_fh, str) else t, 1):
         l, pf = l.strip(), f"Line {n}: "
         # ignore blank lines ; get metadata and feature descriptions from comments
         if l == "":
@@ -108,7 +112,7 @@ def _parse(text_or_fh, target=TARGET_NAME, missing=MISSING_TOKEN, **kw):
 
 def from_arff(dsff, path=None, target=TARGET_NAME, missing=MISSING_TOKEN, **kw):
     """ Populate the DSFF file from an ARFF file. """
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         d, ft, md, t = _parse(f, target, missing)
     dsff['title'] = t
     dsff.write(data=d, features=ft, metadata=md)
@@ -126,7 +130,7 @@ def is_arff(text, target=TARGET_NAME, missing=MISSING_TOKEN, **kw):
 
 def load_arff(path, target=TARGET_NAME, missing=MISSING_TOKEN, **kw):
     """ Load an ARFF file as a dictionary with data, features and metadata. """
-    with open(path) as f:
+    with open(expanduser(path), encoding="utf-8") as f:
         d, ft, md, _ = _parse(f, target, missing)
     return {'data': d, 'features': ft, 'metadata': md}
 
@@ -137,8 +141,9 @@ def to_arff(dsff, path=None, target=TARGET_NAME, exclude=DEFAULT_EXCL, missing=M
     name = splitext(basename(path))[0]
     _missing = lambda v: v is None or v == missing
     _numeric = lambda v: isinstance(v, (bool, int, float))
+    _clean = lambda h: str(h).replace("<", "[lt]").replace(">", "[gt]")
     def _name(h):
-        h = str(h).replace("<", "[lt]").replace(">", "[gt]")
+        h = _clean(h)
         return h if re.match(r"[^\s'\"%{},]+$", h) else _quote(h)
     data = dsff.data
     headers, rows = [str(h) for h in data[0]], data[1:]
@@ -181,11 +186,11 @@ def to_arff(dsff, path=None, target=TARGET_NAME, exclude=DEFAULT_EXCL, missing=M
     d = (nl := "\n").join(" ".join(f"{v},".ljust(widths[k] + 1) for k, v in enumerate(row)).rstrip(" ,") for row in d)
     mlen = max([len(a) for a, _ in attributes] + [0])
     a = nl.join(f"@ATTRIBUTE {a.ljust(mlen)} {t}" for a, t in attributes)
-    descr = lambda v: "" if v is None else str(v).replace("\n", " ")
+    descr = lambda v: "" if v is None else " ".join(str(v).splitlines())
     arff = f"@RELATION {_quote(name)}\n\n{a}\n\n@DATA\n{d}\n\n" \
            f"{['', f'% metadata: {json.dumps(dsff.metadata, default=str)}'][len(dsff.metadata) > 0]}\n\n" \
-           f"{nl.join(f'% {n}: {descr(v)}' for n, v in dsff.features.items())}"
+           f"{nl.join(f'% {_clean(n)}: {descr(v)}' for n, v in dsff.features.items())}"
     if text:
         return arff
-    with open(path, 'w+') as f:
+    with open(path, 'w+', encoding="utf-8") as f:
         f.write(arff)

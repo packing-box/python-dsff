@@ -3,11 +3,11 @@
 <h3 align="center">Store a dataset in XSLX-like format.</h3>
 
 [![PyPi](https://img.shields.io/pypi/v/dsff.svg)](https://pypi.python.org/pypi/dsff/)
+[![Python Versions](https://img.shields.io/pypi/pyversions/dsff.svg)](https://pypi.python.org/pypi/dsff/)
 [![Read The Docs](https://readthedocs.org/projects/python-dsff/badge/?version=latest)](https://python-dsff.readthedocs.io/en/latest/?badge=latest)
 [![Build Status](https://github.com/packing-box/python-dsff/actions/workflows/python-package.yml/badge.svg)](https://github.com/packing-box/python-dsff/actions/workflows/python-package.yml)
 [![Security](https://github.com/packing-box/python-dsff/actions/workflows/security.yml/badge.svg)](https://github.com/packing-box/python-dsff/actions/workflows/security.yml)
 [![Coverage Status](https://raw.githubusercontent.com/packing-box/python-dsff/coverage-badge/docs/coverage.svg)](#)
-[![Python Versions](https://img.shields.io/pypi/pyversions/dsff.svg)](https://pypi.python.org/pypi/dsff/)
 [![License](https://img.shields.io/pypi/l/dsff.svg)](https://pypi.python.org/pypi/dsff/)
 
 
@@ -38,8 +38,6 @@ pip install --user dsff
 >>> with dsff.DSFF("/path/to/my-dataset.dsff") as f:
     f.to_dataset()  # creates ./my-dataset with data.csv, features.json and metadata.json
 ```
-
-**
 
 ## :heavy_plus_sign: Extensions
 
