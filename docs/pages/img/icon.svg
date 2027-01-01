@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="64 45 384 384">
+  <title>DSFF</title>
+  <defs><linearGradient id="d"><stop offset="0" stop-color="#0c0e12"/><stop offset=".3" stop-color="#2b303a"/><stop offset="1" stop-color="#0c0e12"/></linearGradient></defs>
+  <path d="M116 104A140 40 0 0 1 396 104V370A140 40 0 0 1 116 370Z" fill="#fff" stroke="#fff" stroke-width="28" stroke-linejoin="round"/>
+  <path fill="url(#d)" d="M116 104A140 40 0 0 1 396 104V370A140 40 0 0 1 116 370Z"/>
+  <path fill="#4b8bbe" d="M116 166A140 40 0 0 0 396 166V190A140 40 0 0 1 116 190Z"/>
+  <path fill="#ffd43b" d="M116 248A140 40 0 0 0 396 248V272A140 40 0 0 1 116 272Z"/>
+  <ellipse cx="256" cy="104" rx="140" ry="40" fill="#3d4450"/>
+</svg>
