@@ -5,7 +5,7 @@ import re
 from ast import literal_eval
 from functools import wraps
 from io import BytesIO, StringIO
-from os import makedirs, remove
+from os import fspath, makedirs, PathLike, remove
 from os.path import basename, exists, expanduser, isfile, isdir, join, splitext
 try:  # pragma: no cover
     import pyarrow
@@ -18,8 +18,9 @@ except ImportError:  # pragma: no cover
 
 
 __all__ = ["basename", "csvmod", "ensure_str", "exists", "expanduser", "isfile", "isdir", "join", "json",
-           "literal_eval", "makedirs", "re", "remove", "splitext", "text_or_path", "BytesIO", "StringIO",
-           "CSV_DELIMITER", "DEFAULT_EXCL", "INMEMORY", "META_EXCL", "MISSING_TOKEN", "PYARROW", "TARGET_NAME"]
+           "literal_eval", "fspath", "makedirs", "re", "remove", "splitext", "text_or_path", "BytesIO", "PathLike",
+           "StringIO", "CSV_DELIMITER", "DEFAULT_EXCL", "INMEMORY", "META_EXCL", "MISSING_TOKEN", "PYARROW",
+           "TARGET_NAME"]
 if PYARROW:
     __all__ += ["feather", "orc", "parquet", "pyarrow"]
 
@@ -47,7 +48,10 @@ def text_or_path(f=None, folders=False):
     @wraps(f)
     def _wrapper(txt_path, *args, **kwargs):
         if not isinstance(txt_path, bytes):
-            if isinstance(txt_path, str):
+            if isinstance(txt_path, PathLike) and not exists(expanduser(txt_path)):
+                raise FileNotFoundError(f"{fspath(txt_path)} does not exist")
+            if isinstance(txt_path, (str, PathLike)):
+                txt_path = fspath(txt_path)
                 # a string is a path if it points to an existing file or folder (a multiline string is a text)
                 if "\n" not in txt_path and exists(p := expanduser(txt_path)):
                     if isdir(p):

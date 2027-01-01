@@ -35,7 +35,7 @@ for module in ["feather", "orc", "parquet"]:
                 return False
         is_.__name__ = f"is_{m}"
         def load_(path, **kw):
-            return _parse(globals()[m].read_table(path))
+            return _parse(globals()[m].read_table(expanduser(path)))
         load_.__name__ = f"load_{m}"
         def to_(dsff, path=None, text=False, **kw):
             with (BytesIO() if text else open(path, 'wb+')) as f:

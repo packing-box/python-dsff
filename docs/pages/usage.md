@@ -34,8 +34,8 @@ Converting from other formats to DSFF |  Converting from DSFF to other formats
     
     The following conversions only preserve the data (not the dictionary of features or metadata):
     
-    - DSFF to [ARFF](https://www.cs.waikato.ac.nz/ml/weka/arff.html)
     - DSFF to [CSV](https://www.rfc-editor.org/rfc/rfc4180)
+    - DSFF to [ORC](https://orc.apache.org/)
 
 -----
 
@@ -86,7 +86,7 @@ Converting from other formats to DSFF |  Converting from DSFF to other formats
 
 ```python
 >>> import dsff
->>> with dsff.DSFF("/path/to/my-dataset.feather") as f:
+>>> with dsff.DSFF("/path/to/my-dataset.dsff") as f:
     f.to_feather()  # creates ./my-dataset.feather
 ```
 
@@ -94,7 +94,7 @@ Converting from other formats to DSFF |  Converting from DSFF to other formats
 
 ```python
 >>> import dsff
->>> with dsff.DSFF("/path/to/my-dataset.orc") as f:
+>>> with dsff.DSFF("/path/to/my-dataset.dsff") as f:
     f.to_orc()  # creates ./my-dataset.orc
 ```
 
@@ -102,7 +102,7 @@ Converting from other formats to DSFF |  Converting from DSFF to other formats
 
 ```python
 >>> import dsff
->>> with dsff.DSFF("/path/to/my-dataset.parquet") as f:
+>>> with dsff.DSFF("/path/to/my-dataset.dsff") as f:
     f.to_parquet()  # creates ./my-dataset.parquet
 ```
 

@@ -30,7 +30,7 @@ $ pip install pytest pytest-cov
 $ pytest --cov=dsff
 ```
 
-CI (`.github/workflows/python-package.yml`) runs the tests on Python 3.10 to 3.13 and publishes the coverage badge from the Python 3.13 run.
+CI (`.github/workflows/python-package.yml`) runs the tests on Python 3.10 to 3.14 and publishes the coverage badge from the Python 3.13 run.
 
 ## Releasing
 

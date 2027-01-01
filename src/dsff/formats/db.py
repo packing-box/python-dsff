@@ -13,37 +13,40 @@ def from_db(dsff, path=None, **kw):
 @text_or_path
 def is_db(data, **kw):
     """ Check if the input data or path is a valid SQL database. """
+    from contextlib import closing
     from sqlite3 import connect, Error
     from sys import version_info
     if not data.startswith(b"SQLite format 3\x00"):
         return False
-    if version_info.minor > 10:
+    # note: the context manager of a connection does not close it
+    if version_info >= (3, 11):
         try:
-            with connect(":memory:") as c:
+            with closing(connect(":memory:")) as c:
                 c.deserialize(data)
                 c.execute("PRAGMA schema_version;")
             return True
         except Error:
             return False
     else:  # pragma: no cover
-        from os import close, write
-        from tempfile import mkstemp
-        fd, path = mkstemp(suffix=".db")
-        try:
-            write(fd, data)
-            close(fd)
-            fd = None
-            with connect(f"file:{path}?mode=ro&immutable=1", uri=True) as c:
-                c.execute("PRAGMA schema_version;").fetchone()
-            return True
-        except (Error, OSError):
-            return False
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            with open(path := join(tmp, "test.db"), 'wb') as f:
+                f.write(data)
+            try:
+                with closing(connect(path)) as c:
+                    c.execute("PRAGMA schema_version;").fetchone()
+                return True
+            except Error:
+                return False
 
 
 def load_db(path, **kw):
     """ Load a SQLDB file as a dictionary with data, features and metadata. """
     from contextlib import closing
     from sqlite3 import connect
+    # connecting to a file that does not exist would create it
+    if not isfile(path := expanduser(path)):
+        raise FileNotFoundError(f"{path} does not exist")
     with closing(connect(path)) as conn:
         cursor, data = conn.cursor(), {}
         # list tables
@@ -73,6 +76,10 @@ def to_db(dsff, path=None, text=False, primary_index=0, missing=MISSING_TOKEN, *
     headers, rows = data[0], [[None if v is None or v == missing else v for v in r] for r in data[1:]]
     fields = []
     for i, header in enumerate(headers):
+        # SQLite integers are limited to 64 bits (signed) ; store the whole column as text if one does not fit
+        if any(isinstance(r[i], int) and not -2**63 <= r[i] < 2**63 for r in rows):
+            for r in rows:
+                r[i] = None if r[i] is None else str(r[i])
         values = [r[i] for r in rows if r[i] is not None]
         if len(values) > 0 and all(isinstance(v, (bool, int)) for v in values):
             dtype = "INTEGER"
